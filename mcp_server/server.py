@@ -1,9 +1,10 @@
-"""Read-only MCP server over the resume tailor's data_readonly/ folder.
+"""MCP server over the resume tailor's data_readonly/ folder.
 
-Exposes exactly four tools (read_resume, list_job_postings, read_job_posting,
-get_style_rules). No write tool exists anywhere in this module — that
-capability is absent, not merely disabled. Every tool call is logged to
-logs/audit.log before it touches the filesystem.
+Exposes five tools: read_resume, list_job_postings, read_job_posting,
+get_style_rules (file access, allow-listed), and lint_style (pure
+computation, no filesystem access). No write tool exists anywhere in this
+module — that capability is absent, not merely disabled. Every tool call is
+logged to logs/audit.log before it does anything else.
 """
 
 import docx
@@ -17,6 +18,7 @@ from mcp_server.config import (
     find_resume_path,
     resolve_within_readonly_root,
 )
+from mcp_server.linter import lint_style as _lint_style
 
 mcp = FastMCP("resume-tailor")
 
@@ -67,6 +69,17 @@ def get_style_rules(ctx: Context) -> str:
     text = path.read_text(encoding="utf-8")
     yaml.safe_load(text)  # fail fast on malformed YAML rather than serving garbage
     return text
+
+
+@mcp.tool()
+def lint_style(text: str, ctx: Context) -> list[dict]:
+    """Run the deterministic mechanical checks (no-em-dash, no-contrast-frame).
+
+    Pure computation, no filesystem access. `text` should already be scoped
+    to resume body content — excluding titles/headers is the caller's job.
+    """
+    audit.record("lint_style", {"text_length": len(text)}, _caller_id(ctx))
+    return _lint_style(text)
 
 
 if __name__ == "__main__":

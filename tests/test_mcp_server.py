@@ -24,12 +24,13 @@ def _clean_audit_log():
 
 
 @pytest.mark.asyncio
-async def test_exposes_exactly_four_read_only_tools():
+async def test_exposes_exactly_five_tools_none_write_shaped():
     async with create_connected_server_and_client_session(mcp) as session:
         result = await session.list_tools()
         names = sorted(t.name for t in result.tools)
         assert names == [
             "get_style_rules",
+            "lint_style",
             "list_job_postings",
             "read_job_posting",
             "read_resume",
@@ -92,6 +93,21 @@ async def test_tool_calls_are_audited():
         assert set(entry.keys()) == {"timestamp", "tool", "arguments", "caller"}
     assert entries[0]["tool"] == "get_style_rules"
     assert entries[1]["tool"] == "list_job_postings"
+
+
+@pytest.mark.asyncio
+async def test_lint_style_is_wired_through_mcp():
+    async with create_connected_server_and_client_session(mcp) as session:
+        clean = await session.call_tool("lint_style", {"text": "A clean sentence."})
+        assert not clean.isError
+        assert clean.structuredContent["result"] == []
+
+        dirty = await session.call_tool(
+            "lint_style", {"text": "This isn't small, it's a rewrite."}
+        )
+        assert not dirty.isError
+        violations = dirty.structuredContent["result"]
+        assert any(v["rule_id"] == "no-contrast-frame" for v in violations)
 
 
 @pytest.mark.asyncio
