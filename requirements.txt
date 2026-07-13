@@ -1,0 +1,5 @@
+mcp[cli]
+python-docx
+pyyaml
+pytest
+pytest-asyncio

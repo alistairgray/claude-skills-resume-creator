@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/*.log
+outputs/*
+!outputs/.gitkeep
+
+# personal data — resume and job postings should never be committed
+data_readonly/*.docx
+data_readonly/job_postings/*
+!data_readonly/job_postings/.gitkeep

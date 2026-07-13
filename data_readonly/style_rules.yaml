@@ -1,0 +1,18 @@
+rules:
+  - id: no-em-dash
+    description: Em dashes are banned in resume body text; restructure the sentence.
+    scope: resume_body_only
+  - id: no-contrast-frame
+    description: >-
+      Ban the "it's not X, it's Y" construction and close variants,
+      including contracted forms (isn't / wasn't / doesn't just).
+      Regex catches the literal cases; the LLM linter is the backstop,
+      because the benchmark measured regex recall at 1 of 3 on this rule.
+  - id: tone-of-voice
+    description: Confident and concrete; no hedging filler, no superlatives without evidence.
+  - id: no-unevidenced-claim
+    description: >-
+      Every capability claim must trace to a line in the master resume.
+      LLM-judged only, no regex form exists. Added because the benchmark's
+      ungoverned draft drifted toward fabricated SAP/MES familiarity when
+      the posting demanded expertise the resume does not contain.
