@@ -6,8 +6,8 @@ allowed-tools: mcp__resume-tailor__read_resume mcp__resume-tailor__list_job_post
 
 # Resume tailor
 
-Status: milestone 4 (retry loop + parallel angles wired in). Human escalation
-is still a stub here — the full digest format lands in milestone 5.
+Status: milestone 5 (retry loop, parallel angles, and human escalation all
+wired in).
 
 ## Setup
 
@@ -28,10 +28,11 @@ the posting doesn't have one; a single strong draft beats two thin ones.
 
 ## Draft/lint/retry loop (run once per angle)
 
-Track, for this angle: the attempt number, the current draft, the latest
-violation report, a quality-failure count, and a separate infrastructure-
-failure count (MCP tool errors/timeouts — not the same thing as a lint
-violation; see below).
+Track, for this angle: an **attempt history** (every attempt's draft and its
+violation report, oldest first — not just the latest one, since the
+escalation digest below needs all of it), a quality-failure count, and a
+separate infrastructure-failure count (MCP tool errors/timeouts — not the
+same thing as a lint violation; see below).
 
 1. **Draft.** Reorder and reweight the master resume's *existing* content
    toward what this angle of the posting emphasizes. Do not invent tools,
@@ -73,11 +74,54 @@ violation; see below).
 
 - If every angle finished clean: present all of them as plain text in your
   reply (two clean drafts with different emphases give the user a real
-  choice). Don't write to `outputs/` yet — milestone 5 will cover when and
-  how that happens, and even then it's a normal file-creation action, never
-  through the MCP server.
-- If any angle escalated: for now, present its last draft and its final
-  violation report (or infrastructure-failure message) as-is, and tell the
-  user this is a stopgap — the full escalation digest (best draft, violation
-  diff, attempt history, resume/terminate choice) is milestone 5, not yet
-  built.
+  choice), and ask which one (if either) they want written out. Then follow
+  **Writing the final file** below.
+- If any angle escalated (quality or infrastructure failures reached 3):
+  present the **escalation digest** below for that angle instead of a raw
+  dump of drafts.
+
+### Escalation digest
+
+A digest is more actionable than three raw drafts. For a quality escalation,
+present:
+
+1. **Best draft so far** — from the attempt history, the draft with the
+   fewest violations; if tied, the most recent one. Show it in full.
+2. **Violation diff** — the best draft's remaining violations
+   (`rule_id` / `offending_text` / `location`), read against the actual rule
+   text from `get_style_rules` so the user can see exactly what's disputed
+   and why, not just a rule id.
+3. **Attempt history** — one line per attempt: attempt number, violation
+   count, and a short note on what changed from the previous attempt. This
+   shows the user whether retries were converging or stuck on the same
+   issue.
+
+For an infrastructure escalation, present instead: which tool call(s) failed,
+how many times, and the raw error — this is a plumbing problem, not a
+tone disagreement, and the digest should read that way.
+
+Then ask the user to choose one of two exits:
+
+- **Resume.** The user edits `style_rules.yaml` in `data_readonly/` (to
+  relax or clarify a disputed rule) and/or edits the draft text directly,
+  then tells you to resume. Re-enter the draft/lint/retry loop for this
+  angle only, with **both the quality and infrastructure counts reset to
+  zero** — a human edit is a fresh start, not a continuation, so a stale
+  partial count from before the edit shouldn't carry over. Call
+  `get_style_rules` again before redrafting; it picks up the edit with no
+  redeploy. If the user edited the draft text itself rather than the rules,
+  treat their edited text as attempt 1 and lint it directly instead of
+  generating a new draft from scratch — they've already done the drafting
+  work for this round.
+- **Terminate.** The user accepts a draft as-is (the best one, or their own
+  hand-edited version). Follow **Writing the final file** below with it,
+  and end the run for this angle.
+
+## Writing the final file
+
+Once the user has accepted a draft (clean pass or a manual terminate), write
+it to `outputs/` yourself as a normal file-creation action — never through
+the MCP server, which has no write tool at all. Plain text or Markdown
+(`outputs/<posting-name>-<angle>.md`) is enough by default; producing a
+`.docx` that matches the master resume's formatting is a nice-to-have, not
+a requirement (see milestone 6 hardening in `spec.md` if you want it).

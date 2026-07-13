@@ -127,11 +127,14 @@ Hand these to Claude Code as sequential milestones. Resist merging them — each
 
 ## Open decisions carried from the design session
 
-<!-- TODO: confirm each before milestone 4 -->
-- Exact escalation digest format (best draft + violation diff is the recommendation above; the benchmark suggests two clean parallel drafts is an even better digest when angles differ).
-- Whether counts reset fully on human resume, or quality resets while infrastructure persists.
-- Whether parallel angles run on every job posting, or only when distinct competency clusters are detected in it.
+Resolved during milestones 4-5, in `SKILL.md`:
+- **Escalation digest format**: best draft (fewest violations) + violation diff against the actual rule text + attempt history (per-attempt violation counts and what changed). Two clean parallel drafts is the presentation when angles both pass, not an escalation case.
+- **Counter reset on resume**: full reset — both quality and infrastructure counts go to zero. A human edit (to the rules or the draft) is a fresh start; carrying a stale partial count across it added complexity without a clear benefit for a learning project.
+- **Parallel angles**: conditional, not automatic — only when the posting's requirements cluster into distinct competency domains with comparable emphasis. Forcing a split on every posting produced thinner drafts in cases without a real cluster.
+
+Still open:
 - Whether the linter eventually gets promoted to its own standalone MCP server (`check_tone(text)`) that other projects can call — deferred; it is a natural v2 once this v1 works.
+- Real tone-of-voice examples from the user's own writing (still generic in the Skill; see milestone 6).
 
 ## Validation status
 
